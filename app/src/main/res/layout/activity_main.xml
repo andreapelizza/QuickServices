@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="QuickServices"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Servizi e scorciatoie di sistema"
+            android:textColor="#666666"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Sezione DNS / Rete -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Rete"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnDns"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Apri impostazioni Rete / DNS privato"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Sezione chiamate -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Chiamate in uscita"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <Button
+            android:id="@+id/btnCallRedirect"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Attiva prefisso automatico chiamate (4146...)"
+            android:layout_marginBottom="4dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Verranno esclusi numeri verdi (800) e numeri di emergenza. Al primo tap Android mostrera' un popup di sistema per confermare l'attivazione."
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Sezione servizi -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Servizi attivi"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Card Locus Map Pro -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#F2F2F2"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Locus Map Pro"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:layout_marginBottom="10dp" />
+
+            <Button
+                android:id="@+id/btnLocusOpen"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Apri app"
+                android:layout_marginBottom="8dp" />
+
+            <Button
+                android:id="@+id/btnLocusInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Info app (Forza arresto)" />
+
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Nota: Android non permette a un'app normale di forzare la chiusura di un'altra app. Il tasto \"Info app\" apre la schermata di sistema dove puoi toccare tu \"Forza arresto\" con un tap in piu'."
+            android:textColor="#888888"
+            android:textSize="12sp"
+            android:layout_marginTop="8dp" />
+
+    </LinearLayout>
+
+</ScrollView>
