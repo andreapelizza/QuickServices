@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enigma</title>
+<style>
+:root{--fondo:#e6ebe8;--piano:#f7f9f7;--testo:#17231f;--tenue:#52635c;--linea:#b9c5bf;--accento:#a3280f;--su-accento:#fff;--ok:#11633f;--luce:#ffd84a;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--fondo:#111a17;--piano:#1a2521;--testo:#e6eeea;--tenue:#9db0a7;--linea:#374841;--accento:#ff8a66;--su-accento:#2a0c04;--ok:#6fd3a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--testo);font:16px/1.5 system-ui,sans-serif}
+.pag{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 16px}
+h2{font-size:1.15rem;margin:0 0 6px}
+section{margin-top:32px}
+a{color:var(--accento)}
+label{display:block;font-size:.9rem;color:var(--tenue);margin-bottom:4px}
+select,input,textarea{width:100%;font:16px var(--mono);color:var(--testo);background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:10px}
+textarea{min-height:76px;resize:vertical}
+button{font:600 1rem system-ui,sans-serif;min-height:46px;padding:0 14px;border-radius:6px;border:1px solid var(--linea);background:var(--piano);color:var(--testo);cursor:pointer}
+button.primo{background:var(--accento);border-color:var(--accento);color:var(--su-accento)}
+:focus-visible{outline:3px solid var(--accento);outline-offset:2px}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+#cose{background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:4px 14px;margin-bottom:20px}
+#cose p{margin:0 0 10px}
+.tre{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rot{text-align:center}
+.rot b{display:block;font:700 2rem/1.6 var(--mono);background:var(--piano);border:1px solid var(--linea);border-radius:6px}
+.fila{display:flex;justify-content:center;gap:4px;margin-bottom:5px}
+.fila>*{flex:0 1 38px;height:44px;min-height:0;padding:0;display:grid;place-items:center;font:600 1rem var(--mono)}
+.lampade{margin:16px 0}
+.lampade span{height:34px;border:1px solid var(--linea);border-radius:17px;color:var(--tenue)}
+.lampade span.accesa{background:var(--luce);border-color:var(--luce);color:#2a2100}
+.testo{font:1.05rem/1.6 var(--mono);background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:10px;min-height:48px;overflow-wrap:anywhere;margin:0}
+.azioni{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.campo{margin-top:14px}
+#percorso{font:1rem/2 var(--mono);margin:0}
+#percorso i{font:normal .85rem system-ui,sans-serif;color:var(--tenue)}
+.tenue{color:var(--tenue)}
+.err{color:var(--accento);margin:6px 0 0}
+.scorri{overflow-x:auto}
+#posti{font:1rem/1.7 var(--mono);white-space:pre;margin:10px 0;width:max-content}
+#posti .x{color:var(--accento);text-decoration:line-through}#posti .v{color:var(--ok);font-weight:700}
+#trovati{font-family:var(--mono);overflow-wrap:anywhere;padding-left:0;list-style:none}
+</style>
+</head>
+<body>
+<main class="pag">
+<h1>Enigma</h1>
+<details id="cose" open><summary>Cos'è, in parole semplici</summary>
+  <p>È la macchina con cui i tedeschi scrivevano messaggi segreti nella Seconda guerra mondiale. Premi una lettera e se ne accende un'altra.</p>
+  <p>Il trucco: a ogni tasto le ruote interne girano, quindi la stessa lettera cambia ogni volta. Per leggere il messaggio serve una macchina uguale, con le ruote partite dalla stessa posizione.</p>
+  <p><strong>Prova:</strong> premi più volte la A. Si accendono lettere sempre diverse, ma mai la A.</p>
+</details>
+
+<div class="tre" aria-label="Posizione delle ruote">
+  <div class="rot"><b id="f0"></b><span class="tenue">sinistra</span></div>
+  <div class="rot"><b id="f1"></b><span class="tenue">centro</span></div>
+  <div class="rot"><b id="f2"></b><span class="tenue">destra</span></div>
+</div>
+<div class="lampade" id="lampade" aria-hidden="true"></div>
+<div id="tasti"></div>
+
+<div class="campo"><label for="chiaro">Quello che scrivi</label><textarea id="chiaro" spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="1000"></textarea></div>
+<div class="campo"><label>Quello che esce</label><p class="testo" id="cifrato" aria-live="polite"></p></div>
+<div class="azioni"><button id="scambia" class="primo">Decifra il risultato</button><button id="cancella">Cancella</button></div>
+<p class="tenue" id="nota"></p>
+
+<section>
+  <h2>Il viaggio dell'ultima lettera</h2>
+  <p id="percorso"></p>
+</section>
+
+<section>
+  <details><summary>Cambia la chiave</summary>
+    <p class="tenue">Chi scrive e chi legge devono avere tutto uguale.</p>
+    <div class="tre">
+      <div><label for="r0">Ruota sinistra</label><select id="r0"></select></div>
+      <div><label for="r1">Ruota centro</label><select id="r1"></select></div>
+      <div><label for="r2">Ruota destra</label><select id="r2"></select></div>
+      <div><label for="p0">Parte da</label><select id="p0"></select></div>
+      <div><label for="p1">Parte da</label><select id="p1"></select></div>
+      <div><label for="p2">Parte da</label><select id="p2"></select></div>
+      <div><label for="a0">Anello</label><select id="a0"></select></div>
+      <div><label for="a1">Anello</label><select id="a1"></select></div>
+      <div><label for="a2">Anello</label><select id="a2"></select></div>
+    </div>
+    <div class="campo"><label for="rif">Riflettore</label><select id="rif"><option>B</option><option>C</option></select></div>
+    <div class="campo"><label for="spine">Cavetti: coppie di lettere scambiate, al massimo 13</label><input id="spine" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <p class="err" id="errore" role="alert"></p>
+  </details>
+</section>
+
+<section>
+  <h2>Come la scoprirono: prova tu</h2>
+  <p>Turing progettò la <strong>Bomba</strong>, una macchina che cercava la chiave del giorno. Si partiva da una parola che probabilmente era nel messaggio. Qui funziona in modo semplificato.</p>
+  <button id="esempio">Carica un messaggio da scoprire</button>
+  <div class="campo"><label for="parola">Parola che pensi ci sia (almeno 4 lettere)</label><input id="parola" value="METEO" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></div>
+  <p><strong>1. Dove può stare?</strong> Enigma non trasforma mai una lettera in se stessa. Se due lettere uguali si incontrano, quel posto è impossibile.</p>
+  <div class="scorri" tabindex="0" aria-label="Posti possibili"><div id="posti"></div></div>
+  <p id="conta"></p>
+  <p><strong>2. Da dove partivano le ruote?</strong> Si provano tutte le 17.576 partenze e si tiene quella che fa comparire la parola.</p>
+  <button id="cerca" class="primo">Cerca la partenza</button>
+  <p id="esito" role="status"></p><ul id="trovati"></ul>
+  <p class="tenue">Qui ruote, anelli e cavetti sono già noti. La Bomba vera doveva scoprire anche quali ruote e quali cavetti erano in uso: circa 159 miliardi di miliardi di chiavi. Per questo non le provava una a una, ma scartava in blocco quelle che portavano a una contraddizione.</p>
+</section>
+<p><a href="../turing/">Vai alla macchina di Turing</a></p>
+</main>
+
+<script id="motore">
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const num = s => [...s].map(c => ABC.indexOf(c));
+const RUOTE = {
+  I: ['EKMFLGDQVZNTOWYHXUSPAIBRCJ', 'Q'], II: ['AJDKSIRUXBLHWTMCQGZNPYFVOE', 'E'],
+  III: ['BDFHJLCPRTXVZNYEIWGAKMUSQO', 'V'], IV: ['ESOVPZJAYQUIRHXLNFTGKDCMWB', 'J'],
+  V: ['VZBRGITYUPSDNHLXAWMJQOFECK', 'Z'] };
+const RIFLETTORI = { B: num('YRUHQSLDPXNGOKMIEBFZCWVJAT'), C: num('FVPJIAOYEDRZXWGCTKUQSBNMHL') };
+for (const k in RUOTE) {
+  const and = num(RUOTE[k][0]), rit = []; and.forEach((v, i) => rit[v] = i);
+  RUOTE[k] = { and, rit, tacca: ABC.indexOf(RUOTE[k][1]) };
+}
+const pulisci = t => t.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '');
+
+function leggiSpine(t) {
+  const mappa = [...ABC].map((_, i) => i), usate = new Set();
+  const coppie = t.toUpperCase().trim().split(/[\s,;]+/).filter(Boolean);
+  for (const c of coppie) {
+    if (!/^[A-Z]{2}$/.test(c) || c[0] === c[1]) return { errore: `"${c}" non va bene: scrivi coppie come AB CD.` };
+    for (const l of c) { if (usate.has(l)) return { errore: `La ${l} è già collegata a un'altra lettera.` }; usate.add(l); }
+    const [a, b] = num(c); mappa[a] = b; mappa[b] = a;
+  }
+  return { mappa };
+}
+// chiave: { ruote:[nomi], pos:[0-25], anelli:[0-25], rif:'B', spine:[26] }; ordine sinistra, centro, destra
+function cifra(k, testo, traccia) {
+  const R = k.ruote.map(n => RUOTE[n]), pos = [...k.pos], U = RIFLETTORI[k.rif];
+  let fuori = '';
+  for (let i = 0; i < testo.length; i++) {
+    // le ruote girano prima di cifrare; quella al centro può fare il doppio passo
+    if (pos[1] === R[1].tacca) { pos[0] = (pos[0] + 1) % 26; pos[1] = (pos[1] + 1) % 26; }
+    else if (pos[2] === R[2].tacca) pos[1] = (pos[1] + 1) % 26;
+    pos[2] = (pos[2] + 1) % 26;
+    const v = traccia && i === testo.length - 1 ? traccia : null;
+    let c = testo.charCodeAt(i) - 65; v?.push(c);
+    c = k.spine[c]; v?.push(c);
+    for (let r = 2; r >= 0; r--) { const d = pos[r] - k.anelli[r] + 26; c = (R[r].and[(c + d) % 26] - d + 52) % 26; v?.push(c); }
+    c = U[c]; v?.push(c);
+    for (let r = 0; r < 3; r++) { const d = pos[r] - k.anelli[r] + 26; c = (R[r].rit[(c + d) % 26] - d + 52) % 26; v?.push(c); }
+    c = k.spine[c]; v?.push(c);
+    fuori += ABC[c];
+  }
+  return { fuori, pos };
+}
+function posti(cifrato, parola) {
+  const o = [];
+  for (let i = 0; i + parola.length <= cifrato.length; i++) o.push([...parola].every((c, j) => c !== cifrato[i + j]));
+  return o;
+}
+function cercaPartenza(k, cifrato, parola) {
+  const t = cifrato.slice(0, 120), o = [];
+  for (let a = 0; a < 26; a++) for (let b = 0; b < 26; b++) for (let c = 0; c < 26; c++) {
+    const pos = [a, b, c];
+    if (cifra({ ...k, pos }, t).fuori.includes(parola)) o.push(pos);
+  }
+  return o;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id), FILE = ['QWERTZUIO', 'ASDFGHJK', 'PYXCVBNML'];
+const nomi = Object.keys(RUOTE);
+let spine = leggiSpine('').mappa, cifrato = '', daScoprire = null;
+for (const f of FILE) {
+  const a = document.createElement('div'), b = document.createElement('div'); a.className = b.className = 'fila';
+  for (const c of f) {
+    const s = document.createElement('span'); s.textContent = c; s.id = 'l' + c; a.append(s);
+    const t = document.createElement('button'); t.textContent = c; t.onclick = () => { if ($('chiaro').value.length < 1000) { $('chiaro').value += c; $('nota').textContent = ''; aggiorna(); } }; b.append(t);
+  }
+  $('lampade').append(a); $('tasti').append(b);
+}
+for (let i = 0; i < 3; i++) {
+  nomi.forEach(n => $('r' + i).add(new Option(n, n))); $('r' + i).value = nomi[i]; $('r' + i).dataset.v = nomi[i];
+  for (const c of ABC) { $('p' + i).add(new Option(c, c)); $('a' + i).add(new Option(c, c)); }
+  $('r' + i).onchange = e => { // ogni ruota esiste una volta sola: se è già usata, si scambiano
+    for (let j = 0; j < 3; j++) if (j !== i && $('r' + j).value === e.target.value) { $('r' + j).value = e.target.dataset.v; $('r' + j).dataset.v = e.target.dataset.v; }
+    e.target.dataset.v = e.target.value; aggiorna();
+  };
+  $('p' + i).onchange = $('a' + i).onchange = aggiorna;
+}
+$('rif').onchange = aggiorna;
+const chiave = () => ({ ruote: [0, 1, 2].map(i => $('r' + i).value), pos: [0, 1, 2].map(i => ABC.indexOf($('p' + i).value)), anelli: [0, 1, 2].map(i => ABC.indexOf($('a' + i).value)), rif: $('rif').value, spine });
+const gruppi = t => t.replace(/(.{5})(?=.)/g, '$1 ');
+
+function aggiorna() {
+  const traccia = [], r = cifra(chiave(), pulisci($('chiaro').value), traccia);
+  cifrato = r.fuori;
+  $('cifrato').textContent = gruppi(cifrato) || '…';
+  r.pos.forEach((p, i) => $('f' + i).textContent = ABC[p]);
+  document.querySelector('.accesa')?.classList.remove('accesa');
+  if (cifrato) $('l' + cifrato.at(-1)).classList.add('accesa');
+  const p = $('percorso'); p.replaceChildren();
+  if (!traccia.length) p.textContent = 'Premi un tasto per vedere tutti i cambi che subisce.';
+  else {
+    const tappe = ['cavetti', 'ruota destra', 'ruota centro', 'ruota sinistra', 'riflettore', 'ruota sinistra', 'ruota centro', 'ruota destra', 'cavetti'];
+    const b = x => { const e = document.createElement('b'); e.textContent = ABC[x]; return e; };
+    p.append(b(traccia[0]));
+    tappe.forEach((t, i) => { const e = document.createElement('i'); e.textContent = ` → ${t} → `; p.append(e, b(traccia[i + 1])); });
+  }
+  mostraPosti();
+}
+const bersaglio = () => daScoprire ?? cifrato;
+function mostraPosti() {
+  const t = bersaglio(), w = pulisci($('parola').value), box = $('posti');
+  box.replaceChildren(); $('conta').textContent = ''; $('esito').textContent = ''; $('trovati').replaceChildren();
+  if (!t) { box.textContent = 'Prima serve un messaggio cifrato.'; return; }
+  if (!w) { box.textContent = 'Scrivi una parola.'; return; }
+  const o = posti(t, w);
+  box.append(t.slice(0, 60) + '\n');
+  o.slice(0, 8).forEach((ok, i) => { const s = document.createElement('span'); s.className = ok ? 'v' : 'x'; s.textContent = w; box.append(' '.repeat(i), s, ok ? ' possibile\n' : ' impossibile\n'); });
+  $('conta').textContent = o.length ? `${o.length > 8 ? 'Qui vedi i primi 8. ' : ''}Posti possibili in tutto: ${o.filter(Boolean).length} su ${o.length}.` : 'La parola è più lunga del messaggio.';
+}
+$('chiaro').oninput = () => { daScoprire = null; $('nota').textContent = ''; aggiorna(); };
+$('tasti').addEventListener('click', () => { if (daScoprire !== null) { daScoprire = null; mostraPosti(); } });
+$('scambia').onclick = () => { if (!cifrato) { $('nota').textContent = 'Prima scrivi qualcosa.'; return; } daScoprire = null; $('chiaro').value = cifrato; aggiorna(); $('nota').textContent = 'Le ruote sono tornate alla partenza e il testo segreto è rientrato nella macchina: esce il messaggio di prima, senza spazi.'; };
+$('cancella').onclick = () => { $('chiaro').value = ''; daScoprire = null; $('nota').textContent = ''; aggiorna(); };
+$('spine').oninput = () => { const s = leggiSpine($('spine').value); $('errore').textContent = s.errore ? s.errore + ' Per ora valgono i cavetti di prima.' : ''; if (s.mappa) { spine = s.mappa; aggiorna(); } };
+$('parola').oninput = mostraPosti;
+$('esempio').onclick = () => {
+  const pos = [0, 1, 2].map(() => Math.floor(Math.random() * 26));
+  daScoprire = cifra({ ...chiave(), pos }, 'BOLLETTINOMETEODELMATTINOMAREMOSSOEVENTOFORTE').fuori;
+  $('parola').value = 'METEO'; mostraPosti();
+};
+$('cerca').onclick = () => {
+  const t = bersaglio(), w = pulisci($('parola').value); $('trovati').replaceChildren();
+  if (!t || w.length < 4) { $('esito').textContent = t ? 'Servono almeno 4 lettere.' : 'Prima serve un messaggio cifrato.'; return; }
+  $('esito').textContent = 'Sto provando…'; $('cerca').disabled = true;
+  setTimeout(() => {
+    const k = chiave(), o = cercaPartenza(k, t, w); $('cerca').disabled = false;
+    $('esito').textContent = !o.length ? 'Nessuna partenza va bene: la parola non è nel messaggio, oppure la chiave è diversa.' : o.length === 1 ? 'Trovata! Ecco la partenza delle ruote e il messaggio:' : `Partenze possibili: ${o.length}. Quella giusta dà un testo che ha senso:`;
+    for (const pos of o.slice(0, 10)) { const li = document.createElement('li'); li.textContent = pos.map(x => ABC[x]).join('') + ': ' + cifra({ ...k, pos }, t).fuori; $('trovati').append(li); }
+  }, 30);
+};
+aggiorna();
+</script>
+</body>
+</html>

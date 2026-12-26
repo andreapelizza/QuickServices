@@ -15,6 +15,9 @@ h2{font-size:1.05rem;margin:0 0 8px}
 label{display:block;font-size:.9rem;color:var(--tenue);margin-bottom:4px}
 select,input[type=text],textarea{width:100%;font:16px var(--mono);color:var(--testo);background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:10px}
 select{font-family:inherit}
+#cose{background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:4px 14px;margin-bottom:18px}
+#cose p{margin:0 0 10px}
+a{color:var(--accento)}
 textarea{min-height:240px;resize:vertical;white-space:pre;overflow:auto}
 button{font:600 1rem system-ui,sans-serif;min-height:46px;padding:0 14px;border-radius:6px;border:1px solid var(--linea);background:var(--piano);color:var(--testo);cursor:pointer}
 button.primo{background:var(--accento);border-color:var(--accento);color:var(--su-accento)}
@@ -50,6 +53,12 @@ code{font-family:var(--mono)}
 <body>
 <main class="pag">
 <h1>Macchina di Turing</h1>
+<details id="cose" open><summary>Cos'è, in parole semplici</summary>
+  <p>Immagina un omino davanti a una fila di caselle, con un foglietto di istruzioni. Guarda una casella, legge cosa fare, cambia il simbolo se serve e si sposta di un posto. Poi ricomincia.</p>
+  <p>Un computer in fondo lavora così, solo velocissimo. Alan Turing lo descrisse nel 1936.</p>
+  <p><strong>Prova:</strong> premi <strong>Passo</strong> e guarda il riquadro rosso. È l'omino; la riga colorata in basso è l'istruzione che sta per seguire.</p>
+  <p><a href="../enigma/">Vai a Enigma, la macchina dei messaggi segreti</a></p>
+</details>
 <div class="scelte">
   <div><label for="prog">Programma</label><select id="prog"></select></div>
   <div><label for="ingresso">Nastro iniziale</label><input id="ingresso" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
