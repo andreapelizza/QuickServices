@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Macchina di Turing</title>
+<style>
+:root{--fondo:#e6ebe8;--piano:#f7f9f7;--testo:#17231f;--tenue:#52635c;--linea:#b9c5bf;--nastro:#fff6d6;--nastro-testo:#2b2410;--nastro-linea:#d8c88f;--accento:#a3280f;--su-accento:#fff;--ok:#11633f;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--fondo:#111a17;--piano:#1a2521;--testo:#e6eeea;--tenue:#9db0a7;--linea:#374841;--nastro:#eadfb4;--nastro-testo:#2b2410;--nastro-linea:#bfae74;--accento:#ff8a66;--su-accento:#2a0c04;--ok:#6fd3a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--testo);font:16px/1.5 system-ui,sans-serif}
+.pag{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 16px}
+h2{font-size:1.05rem;margin:0 0 8px}
+label{display:block;font-size:.9rem;color:var(--tenue);margin-bottom:4px}
+select,input[type=text],textarea{width:100%;font:16px var(--mono);color:var(--testo);background:var(--piano);border:1px solid var(--linea);border-radius:6px;padding:10px}
+select{font-family:inherit}
+textarea{min-height:240px;resize:vertical;white-space:pre;overflow:auto}
+button{font:600 1rem system-ui,sans-serif;min-height:46px;padding:0 14px;border-radius:6px;border:1px solid var(--linea);background:var(--piano);color:var(--testo);cursor:pointer}
+button.primo{background:var(--accento);border-color:var(--accento);color:var(--su-accento)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accento);outline-offset:2px}
+.scelte{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#descr{margin:10px 0 0;color:var(--tenue)}
+.macchina{margin:20px -16px;overflow:hidden;position:relative;padding:44px 0 0}
+#nastro{display:flex;justify-content:center;background:var(--nastro);border-block:1px solid var(--nastro-linea)}
+.cella{flex:0 0 52px;height:64px;display:grid;place-items:center;font:600 1.7rem var(--mono);color:var(--nastro-testo);border-right:1px solid var(--nastro-linea)}
+.cella.vuota{opacity:.35}
+#testina{position:absolute;left:50%;top:0;width:52px;height:108px;transform:translateX(-50%);border:3px solid var(--accento);border-radius:6px;pointer-events:none}
+#stato{position:absolute;left:50%;top:0;transform:translateX(-50%);height:44px;display:grid;place-items:center;padding:0 12px;min-width:52px;max-width:90vw;background:var(--accento);color:var(--su-accento);border-radius:6px;font:700 1rem var(--mono);white-space:nowrap}
+.riga{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-variant-numeric:tabular-nums}
+#esito{font-weight:600;min-height:1.5em}
+#esito.ok{color:var(--ok)}#esito.no{color:var(--accento)}
+.comandi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.comandi button{padding:0 4px}
+#vel{width:100%;height:32px;accent-color:var(--accento)}
+section{margin-top:28px}
+.tab{max-height:330px;overflow:auto;border:1px solid var(--linea);border-radius:6px;background:var(--piano);position:relative}
+table{width:100%;border-collapse:collapse;font:.95rem var(--mono)}
+th{position:sticky;top:0;background:var(--piano);font:600 .82rem system-ui,sans-serif;color:var(--tenue)}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--linea)}
+tr.attiva td{background:var(--accento);color:var(--su-accento)}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+#errori{color:var(--accento);white-space:pre-line;margin:8px 0}
+code{font-family:var(--mono)}
+.aiuto{color:var(--tenue);font-size:.95rem}
+@media (max-width:560px){.scelte{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="pag">
+<h1>Macchina di Turing</h1>
+<div class="scelte">
+  <div><label for="prog">Programma</label><select id="prog"></select></div>
+  <div><label for="ingresso">Nastro iniziale</label><input id="ingresso" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+</div>
+<p id="descr"></p>
+<div class="macchina">
+  <div id="nastro" role="img"></div>
+  <div id="testina"></div><div id="stato"></div>
+</div>
+<div class="riga"><span id="esito" role="status"></span><span id="conti"></span></div>
+<div class="comandi">
+  <button id="avvia" class="primo">Avvia</button>
+  <button id="passo">Passo</button>
+  <button id="indietro">Indietro</button>
+  <button id="azzera">Azzera</button>
+</div>
+<label for="vel">Velocità: <span id="velTesto"></span></label>
+<input id="vel" type="range" min="0" max="6" step="1" value="2">
+
+<section>
+  <h2>Regole</h2>
+  <div class="tab" id="tab" tabindex="0" aria-label="Tabella delle regole"><table>
+    <thead><tr><th>Stato</th><th>Legge</th><th>Scrive</th><th>Muove</th><th>Va in</th></tr></thead>
+    <tbody id="corpo"></tbody></table></div>
+</section>
+<section>
+  <details id="editor"><summary>Modifica il programma</summary>
+    <p class="aiuto">Una regola per riga: <code>stato legge scrive mossa nuovo-stato</code>.<br>
+    Mosse: <code>D</code> destra, <code>S</code> sinistra, <code>-</code> ferma. <code>_</code> è la cella vuota; <code>*</code> vale per qualsiasi simbolo e, se scritto, lascia la cella com'è. Dopo <code>;</code> c'è un commento.<br>
+    Si parte dallo stato della prima regola. <code>accetta</code>, <code>rifiuta</code> e <code>fine</code> fermano la macchina.</p>
+    <label for="codice">Programma</label>
+    <textarea id="codice" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <p id="errori" role="alert"></p>
+    <button id="applica" class="primo">Applica</button>
+  </details>
+</section>
+</main>
+
+<script id="motore">
+const FINALI = ['accetta', 'rifiuta', 'fine'];
+const MOSSE = { D: 1, S: -1, '-': 0 };
+
+function analizza(testo) {
+  const regole = [], errori = [], indice = new Map();
+  testo.split('\n').forEach((riga, i) => {
+    const p = riga.split(';')[0].trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return;
+    const n = i + 1;
+    if (p.length !== 5) { errori.push(`Riga ${n}: servono 5 elementi, trovati ${p.length}.`); return; }
+    const [stato, legge, scrive, m, nuovo] = p, mossa = m.toUpperCase();
+    if ([...legge].length !== 1 || [...scrive].length !== 1) { errori.push(`Riga ${n}: ogni simbolo deve essere un solo carattere.`); return; }
+    if (!Object.hasOwn(MOSSE, mossa)) { errori.push(`Riga ${n}: mossa "${m}" non valida, usa D, S o -.`); return; }
+    if (FINALI.includes(stato)) { errori.push(`Riga ${n}: "${stato}" ferma la macchina e non può avere regole.`); return; }
+    const chiave = stato + ' ' + legge;
+    if (indice.has(chiave)) { errori.push(`Riga ${n}: esiste già una regola per ${stato} che legge ${legge}.`); return; }
+    indice.set(chiave, regole.length);
+    regole.push({ stato, legge, scrive, mossa, nuovo });
+  });
+  const stati = new Set(regole.map(r => r.stato));
+  regole.forEach(r => {
+    if (!stati.has(r.nuovo) && !FINALI.includes(r.nuovo)) errori.push(`Lo stato "${r.nuovo}" è usato ma non ha regole.`);
+  });
+  if (!regole.length && !errori.length) errori.push('Il programma è vuoto.');
+  return { regole, indice, errori: [...new Set(errori)] };
+}
+
+class Macchina {
+  constructor(programma, ingresso) {
+    this.p = programma; this.nastro = new Map(); this.testa = 0; this.passi = 0;
+    this.stato = programma.regole[0].stato; this.storia = []; this.bloccata = false;
+    [...ingresso].forEach((c, i) => { if (c !== '_' && c !== ' ') this.nastro.set(i, c); });
+  }
+  leggi(i) { return this.nastro.get(i) ?? '_'; }
+  regola() {
+    // La regola con il simbolo esatto ha la precedenza su quella con *
+    const s = this.leggi(this.testa);
+    return this.p.indice.get(this.stato + ' ' + s) ?? this.p.indice.get(this.stato + ' *') ?? -1;
+  }
+  get ferma() { return FINALI.includes(this.stato) || this.bloccata; }
+  passo() {
+    if (this.ferma) return false;
+    const n = this.regola();
+    if (n < 0) { this.bloccata = true; return false; }
+    const r = this.p.regole[n], prima = this.leggi(this.testa);
+    this.storia.push([this.testa, prima, this.stato]);
+    if (this.storia.length > 100000) this.storia.splice(0, 50000);
+    if (r.scrive !== '*') this.scrivi(this.testa, r.scrive);
+    this.testa += MOSSE[r.mossa]; this.stato = r.nuovo; this.passi++;
+    return true;
+  }
+  scrivi(i, c) { if (c === '_') this.nastro.delete(i); else this.nastro.set(i, c); }
+  indietro() {
+    if (this.bloccata) { this.bloccata = false; }
+    const v = this.storia.pop();
+    if (!v) return false;
+    this.testa = v[0]; this.scrivi(v[0], v[1]); this.stato = v[2]; this.passi--;
+    return true;
+  }
+  contenuto() {
+    if (!this.nastro.size) return '';
+    let a = Infinity, b = -Infinity;
+    for (const k of this.nastro.keys()) { if (k < a) a = k; if (k > b) b = k; }
+    if (b - a > 5000) return null;
+    let s = ''; for (let i = a; i <= b; i++) s += this.leggi(i);
+    return s;
+  }
+}
+
+const ESEMPI = {
+  incremento: { nome: 'Aggiungi 1 (binario)', ingresso: '1011', descr: 'Somma 1 a un numero binario: 1011 diventa 1100.', codice:
+`cerca  _ _ S somma    ; fine del numero, torna indietro
+cerca  * * D cerca
+somma  1 0 S somma    ; 1+1 = 0 con riporto
+somma  0 1 - fine
+somma  _ 1 - fine` },
+  palindromo: { nome: 'Palindromo', ingresso: '10101', descr: 'Accetta una sequenza di 0 e 1 se si legge uguale nei due versi.', codice:
+`inizio   0 _ D cerca0   ; ricorda il primo simbolo
+inizio   1 _ D cerca1
+inizio   _ _ - accetta
+cerca0   _ _ S prova0
+cerca0   * * D cerca0
+cerca1   _ _ S prova1
+cerca1   * * D cerca1
+prova0   0 _ S ritorna  ; confronta con l'ultimo
+prova0   _ _ - accetta
+prova0   1 1 - rifiuta
+prova1   1 _ S ritorna
+prova1   _ _ - accetta
+prova1   0 0 - rifiuta
+ritorna  _ _ D inizio
+ritorna  * * S ritorna` },
+  parentesi: { nome: 'Parentesi bilanciate', ingresso: '(()())', descr: 'Accetta se ogni parentesi aperta ha la sua chiusa.', codice:
+`avanti    ) X S coppia     ; cerca la sua aperta
+avanti    _ _ S controlla
+avanti    * * D avanti
+coppia    ( X D avanti
+coppia    _ _ - rifiuta    ; una chiusa di troppo
+coppia    * * S coppia
+controlla X X S controlla
+controlla ( ( - rifiuta    ; una aperta di troppo
+controlla _ _ - accetta` },
+  somma: { nome: 'Addizione a tacche', ingresso: '111+11', descr: 'Somma due numeri scritti a tacche: 111+11 diventa 11111.', codice:
+`unisci   + 1 D scorri    ; il + diventa una tacca
+unisci   1 1 D unisci
+scorri   1 1 D scorri
+scorri   _ _ S togli
+togli    1 _ - fine      ; toglie la tacca in più` },
+  castoro: { nome: 'Castoro indaffarato (4 stati)', ingresso: '', descr: 'Parte dal nastro vuoto e si ferma dopo 107 passi con 13 uno: il massimo possibile con 4 stati e 2 simboli.', codice:
+`A _ 1 D B
+A 1 1 S B
+B _ 1 S A
+B 1 _ S C
+C _ 1 D fine
+C 1 1 S D
+D _ 1 D D
+D 1 _ D A` }
+};
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const VEL = [['1 passo al secondo', 1000], ['2 passi al secondo', 500], ['4 passi al secondo', 250], ['10 passi al secondo', 100], ['30 passi al secondo', 33], ['1.000 passi al secondo', 0, 16], ['massima', 0, 5000]];
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CHIAVE = 'macchina-turing-v1';
+let programma, m, corre = false, timer = 0, celle = [], codiceAttivo = '';
+
+function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify({ prog: $('prog').value, codice: codiceAttivo, ingresso: $('ingresso').value })); } catch {} }
+function preparaCelle() {
+  const n = Math.ceil(innerWidth / 52 / 2) + 1;
+  $('nastro').replaceChildren();
+  celle = [];
+  for (let i = -n; i <= n; i++) { const d = document.createElement('div'); d.className = 'cella'; d.dataset.d = i; $('nastro').append(d); celle.push(d); }
+}
+function disegna(spost = 0, durata = 0) {
+  for (const c of celle) { const s = m.leggi(m.testa + +c.dataset.d); c.textContent = s; c.classList.toggle('vuota', s === '_'); }
+  if (spost && durata && !calmo) for (const c of celle) c.animate([{ transform: `translateX(${spost * 52}px)` }, { transform: 'none' }], { duration: Math.min(durata * .7, 220), easing: 'ease-out' });
+  $('nastro').setAttribute('aria-label', `La testina legge ${m.leggi(m.testa)}`);
+  $('stato').textContent = m.stato;
+  $('conti').textContent = `Passi: ${m.passi.toLocaleString('it-IT')}`;
+  const e = $('esito'); e.className = '';
+  if (m.ferma) {
+    const c = m.contenuto(), nastro = c === null ? '' : c === '' ? ' Nastro vuoto.' : c.length > 60 ? '' : ` Nastro: ${c}`;
+    if (m.bloccata) { e.textContent = `Bloccata: nessuna regola per ${m.stato} che legge ${m.leggi(m.testa)}.`; e.className = 'no'; }
+    else if (m.stato === 'rifiuta') { e.textContent = 'Rifiutato.'; e.className = 'no'; }
+    else { e.textContent = (m.stato === 'accetta' ? 'Accettato.' : 'Finito.' + nastro); e.className = 'ok'; }
+  } else e.textContent = corre ? 'In esecuzione' : m.passi ? 'In pausa' : 'Pronta';
+  const att = m.ferma ? -1 : m.regola();
+  [...$('corpo').rows].forEach((r, i) => r.classList.toggle('attiva', i === att));
+  const r = $('corpo').rows[att], t = $('tab');
+  if (r) { const h = 40; if (r.offsetTop < t.scrollTop + h) t.scrollTop = r.offsetTop - h; else if (r.offsetTop + r.offsetHeight > t.scrollTop + t.clientHeight) t.scrollTop = r.offsetTop + r.offsetHeight - t.clientHeight; }
+  $('avvia').textContent = corre ? 'Pausa' : 'Avvia';
+  $('avvia').disabled = $('passo').disabled = m.ferma;
+  $('indietro').disabled = corre || (!m.storia.length && !m.bloccata);
+}
+function ferma() { corre = false; clearTimeout(timer); }
+function ciclo() {
+  if (!corre) return;
+  const [, ms, blocco] = VEL[$('vel').value], prima = m.testa;
+  for (let i = 0; i < (blocco || 1) && m.passo(); i++);
+  if (m.ferma) corre = false;
+  disegna(blocco ? 0 : m.testa - prima, ms);
+  if (corre) timer = setTimeout(ciclo, blocco ? 16 : ms);
+}
+function azzera() { ferma(); m = new Macchina(programma, $('ingresso').value); disegna(); }
+function tabella() {
+  $('corpo').replaceChildren(...programma.regole.map(r => {
+    const tr = document.createElement('tr');
+    for (const v of [r.stato, r.legge, r.scrive, { D: 'destra', S: 'sinistra', '-': 'ferma' }[r.mossa], r.nuovo]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+    return tr;
+  }));
+}
+function carica(codice) {
+  const p = analizza(codice);
+  $('errori').textContent = p.errori.join('\n');
+  if (p.errori.length) return false;
+  programma = p; codiceAttivo = codice; tabella(); azzera(); return true;
+}
+function scegli(k) {
+  const e = ESEMPI[k]; $('prog').value = k; $('descr').textContent = e.descr;
+  $('ingresso').value = e.ingresso; $('codice').value = e.codice; carica(e.codice); salva();
+}
+function personale() {
+  if (!$('prog').querySelector('[value=mio]')) $('prog').add(new Option('Il mio programma', 'mio'));
+  $('prog').value = 'mio'; $('descr').textContent = 'Programma scritto da te.';
+}
+for (const k in ESEMPI) $('prog').add(new Option(ESEMPI[k].nome, k));
+$('prog').onchange = e => { if (e.target.value !== 'mio') scegli(e.target.value); };
+$('ingresso').oninput = () => { azzera(); salva(); };
+$('avvia').onclick = () => { if (corre) { ferma(); disegna(); } else { corre = true; ciclo(); } };
+$('passo').onclick = () => { ferma(); const p = m.testa; m.passo(); disegna(m.testa - p, 300); };
+$('indietro').onclick = () => { const p = m.testa; m.indietro(); disegna(m.testa - p, 300); };
+$('azzera').onclick = azzera;
+$('vel').oninput = () => { $('velTesto').textContent = VEL[$('vel').value][0]; if (corre) { clearTimeout(timer); ciclo(); } };
+$('applica').onclick = () => {
+  const testo = $('codice').value;
+  if (testo === codiceAttivo) { azzera(); $('errori').textContent = ''; return; }
+  if (carica(testo)) { $('prog').querySelector('[value=mio]')?.remove(); personale(); salva(); scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' }); }
+};
+addEventListener('resize', () => { preparaCelle(); disegna(); });
+
+preparaCelle(); $('velTesto').textContent = VEL[$('vel').value][0];
+let s = null; try { s = JSON.parse(localStorage.getItem(CHIAVE)); } catch {}
+if (s?.prog === 'mio' && typeof s.codice === 'string' && !analizza(s.codice).errori.length) {
+  personale(); $('ingresso').value = s.ingresso ?? ''; $('codice').value = s.codice; carica(s.codice);
+} else if (s && Object.hasOwn(ESEMPI, s.prog)) { const i = s.ingresso; scegli(s.prog); if (typeof i === 'string') { $('ingresso').value = i; azzera(); salva(); } }
+else scegli('incremento');
+</script>
+</body>
+</html>
